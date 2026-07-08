@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>走啊，一起活下去 · 人性篇章</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;}
+  @font-face{font-family:'GF';src:local('STKaiti'),local('KaiTi'),local('楷体');}
+  body{font-family:'GF','STKaiti','KaiTi',serif;background:#0c0a08;color:#d4c5a9;overflow:hidden;height:100vh;width:100vw;position:fixed;touch-action:manipulation;font-size:15px;}
+  #game-container{position:relative;width:100%;height:100%;max-width:540px;margin:0 auto;z-index:1;display:flex;flex-direction:column;}
+  #music-btn{position:fixed;top:10px;right:10px;z-index:500;background:rgba(20,14,8,0.9);border:2px solid #4a3018;border-radius:14px;padding:6px 12px;color:#c0a080;font-size:12px;cursor:pointer;font-family:inherit;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+  #music-btn.on{border-color:#60a040;color:#80c060;}
+  #top-bar{background:linear-gradient(180deg,rgba(18,14,10,0.98),rgba(22,16,12,0.96));border-bottom:2px solid #3d2818;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-size:13px;z-index:100;flex-shrink:0;}
+  .day-info{color:#e0d0b0;font-size:15px;display:flex;align-items:center;gap:5px;}
+  .day-number{color:#ff7a35;font-size:26px;font-weight:bold;}
+  .progress-container{flex:1;margin:0 10px;}
+  .progress-bar{height:6px;background:rgba(35,18,8,0.5);border-radius:7px;overflow:hidden;border:1px solid #3d2518;}
+  .progress-fill{height:100%;background:linear-gradient(90deg,#5a2810,#cc5522,#ff7a35);transition:width 0.8s ease;border-radius:7px;}
+  .time-slot-text{font-size:12px;color:#a08060;}
+  .hunger-indicator{font-size:10px;margin-left:4px;}
+  #log-card{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:300;background:rgba(20,14,8,0.98);border:2px solid #e09040;border-radius:18px;padding:14px 18px;max-width:90%;min-width:300px;display:none;box-shadow:0 8px 30px rgba(0,0,0,0.9);pointer-events:auto;}
+  #log-card .card-header{font-size:14px;color:#e09040;margin-bottom:6px;border-bottom:2px dashed #4a3018;padding-bottom:5px;text-align:center;}
+  #log-card .card-content{font-size:13px;line-height:1.8;color:#d0c0a0;max-height:140px;overflow-y:auto;}
+  #log-card .card-continue{display:block;width:100%;margin-top:8px;background:rgba(60,30,15,0.85);border:2px solid #e09040;border-radius:12px;padding:9px;color:#e09040;font-size:13px;cursor:pointer;font-family:inherit;text-align:center;min-height:40px;pointer-events:auto;}
+  #main-scene{flex:1;position:relative;overflow:hidden;background:radial-gradient(ellipse at center,#1c1610 0%,#0a0806 100%);display:flex;align-items:center;justify-content:center;min-height:140px;}
+  .scene-illustration{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;font-size:55px;opacity:0.6;pointer-events:none;z-index:1;}
+  #home-panel{position:absolute;top:0;left:0;width:100%;height:100%;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:30px 16px 20px;background:rgba(0,0,0,0.92);overflow-y:auto;pointer-events:auto;}
+  .home-emoji{font-size:45px;margin-bottom:8px;flex-shrink:0;}
+  .home-title{font-size:18px;color:#e09040;margin-bottom:10px;text-align:center;letter-spacing:3px;flex-shrink:0;}
+  .home-text{font-size:11px;line-height:1.9;color:#c8b898;text-align:left;max-width:380px;margin-bottom:14px;flex-shrink:0;}
+  .home-text .highlight{color:#e09040;font-weight:bold;}
+  .home-start-btn{background:linear-gradient(135deg,rgba(60,30,15,0.9),rgba(40,20,10,0.9));border:2px solid #c07030;border-radius:22px;padding:14px 36px;color:#e09040;font-size:16px;cursor:pointer;font-family:inherit;letter-spacing:3px;z-index:60;position:relative;min-height:46px;min-width:100px;display:flex;align-items:center;justify-content:center;flex-shrink:0;pointer-events:auto;}
+  .home-start-btn:active{background:rgba(80,40,20,0.95);transform:scale(0.95);}
+  #event-panel{background:linear-gradient(180deg,rgba(24,18,12,0.97),rgba(18,12,8,0.98));border:2px solid #4a3520;border-radius:20px 6px 20px 6px;padding:14px;margin:5px 8px;box-shadow:0 4px 20px rgba(0,0,0,0.7);max-height:38vh;overflow-y:auto;display:none;flex-shrink:0;position:relative;z-index:10;pointer-events:auto;}
+  .event-scene-emoji{text-align:center;font-size:28px;margin-bottom:4px;}
+  .event-title{color:#ff7a35;font-size:16px;margin-bottom:6px;text-align:center;font-weight:bold;}
+  .event-text{font-size:14px;line-height:1.9;margin-bottom:8px;color:#d4c0a0;}
+  .choices-container{display:flex;flex-direction:column;gap:4px;}
+  .choice-btn{background:linear-gradient(135deg,rgba(35,22,12,0.92),rgba(25,15,8,0.92));border:2px solid #4a3018;border-radius:16px 5px 16px 5px;padding:12px 14px;color:#e0c8a0;font-size:13px;cursor:pointer;transition:all 0.2s;text-align:left;font-family:inherit;width:100%;position:relative;z-index:20;min-height:44px;pointer-events:auto;}
+  .choice-btn:active{background:linear-gradient(135deg,rgba(70,38,15,0.95),rgba(50,25,10,0.95));border-color:#c07030;transform:scale(0.97);color:#fff;}
+  .choice-btn:disabled{opacity:0.35;pointer-events:none;}
+  .choice-hint{font-size:9px;color:#907050;display:block;margin-top:1px;}
+  #bottom-nav{background:linear-gradient(180deg,rgba(18,14,10,0.98),rgba(22,16,12,0.96));border-top:2px solid #3d2818;display:flex;justify-content:space-around;padding:4px 2px;flex-shrink:0;display:none;position:relative;z-index:100;pointer-events:auto;}
+  .nav-btn{background:transparent;border:none;color:#907050;font-size:9px;padding:6px 2px;cursor:pointer;border-radius:12px 3px 12px 3px;display:flex;flex-direction:column;align-items:center;gap:1px;font-family:inherit;flex:1;position:relative;z-index:110;min-height:40px;justify-content:center;pointer-events:auto;}
+  .nav-btn:active{background:rgba(60,35,15,0.3);color:#e09040;}
+  .nav-icon{font-size:18px;}
+  .nav-badge{font-size:7px;color:#fff;background:#c05030;border-radius:8px;padding:1px 4px;position:absolute;top:-4px;right:0;display:none;z-index:120;}
+  .nav-badge.show{display:block;animation:badgePulse 1.2s infinite;}
+  @keyframes badgePulse{0%,100%{transform:scale(1);}50%{transform:scale(1.5);}}
+  .modal-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.88);z-index:400;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+  .modal-panel{background:linear-gradient(180deg,rgba(28,20,14,0.99),rgba(18,12,8,0.99));border:2px solid #5a3a1a;border-radius:22px 8px 22px 8px;padding:16px;width:90%;max-width:420px;max-height:76vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,0.9);position:relative;pointer-events:auto;}
+  .modal-title{font-size:16px;color:#e09040;text-align:center;margin-bottom:6px;border-bottom:2px dashed #4a3520;padding-bottom:6px;}
+  .close-btn{position:absolute;top:6px;right:10px;background:none;border:none;color:#907050;font-size:20px;cursor:pointer;z-index:410;min-width:40px;min-height:40px;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+  .character-card{background:rgba(30,18,10,0.75);border:1.5px solid #3d2818;border-radius:14px 4px 14px 4px;padding:8px;margin:3px 0;display:flex;align-items:center;gap:8px;}
+  .char-avatar{width:38px;height:38px;border-radius:50%;background:rgba(40,20,8,0.7);border:2px solid #8b6914;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+  .char-info{flex:1;}
+  .char-name{color:#e09040;font-size:13px;font-weight:bold;}
+  .char-stats{display:flex;gap:8px;font-size:9px;margin-top:1px;}
+  .stat{display:flex;align-items:center;gap:1px;}
+  .stat-bar{width:34px;height:4px;background:rgba(30,15,5,0.5);border-radius:3px;overflow:hidden;}
+  .stat-fill{height:100%;transition:width 0.6s;}
+  .hp-fill{background:linear-gradient(90deg,#8b0000,#ff4444);}
+  .sanity-fill{background:linear-gradient(90deg,#1a3a6b,#4488ff);}
+  .hunger-fill{background:linear-gradient(90deg,#8b5a00,#ffaa00);}
+  .battle-container{position:absolute;top:0;left:0;width:100%;height:100%;z-index:150;background:rgba(0,0,0,0.92);display:none;flex-direction:column;pointer-events:auto;}
+  .battle-scene{flex:1;display:flex;align-items:center;justify-content:space-around;padding:8px;}
+  .battle-commands{display:flex;gap:5px;padding:6px;justify-content:center;}
+  .battle-btn{background:rgba(35,20,10,0.9);border:2px solid #5a3018;border-radius:12px;padding:10px 14px;color:#e0c8a0;font-size:11px;cursor:pointer;font-family:inherit;position:relative;z-index:160;min-height:40px;min-width:50px;display:flex;align-items:center;justify-content:center;pointer-events:auto;}
+  .battle-btn:active{background:rgba(80,40,20,0.9);}
+  .battle-log{background:rgba(0,0,0,0.8);padding:6px 8px;font-size:10px;color:#a08060;max-height:45px;overflow-y:auto;text-align:center;}
+  .friendship-row{display:flex;align-items:center;gap:4px;padding:2px;border-bottom:1px solid rgba(70,40,20,0.2);}
+  .friendship-bar{flex:1;height:5px;background:rgba(30,15,5,0.4);border-radius:3px;overflow:hidden;}
+  .friendship-fill{height:100%;background:linear-gradient(90deg,#cc4040,#e09040);transition:width 0.6s;}
+  .log-entry{padding:6px 8px;border-bottom:1px solid rgba(60,30,15,0.2);font-size:12px;line-height:1.8;}
+  .log-time{color:#706050;font-size:8px;margin-right:4px;}
+  .log-important{color:#e09040;font-weight:bold;}
+  .log-danger{color:#cc4040;font-weight:bold;}
+  .log-friendship{color:#d080c0;}
+  .log-highlight{border-left:3px solid #e09040;padding-left:8px;background:rgba(224,144,64,0.06);}
+  .diary-header{text-align:center;color:#e09040;font-size:16px;margin-bottom:8px;padding-bottom:6px;border-bottom:2px solid #4a3018;}
+  .diary-summary{font-size:10px;color:#907050;text-align:center;margin-bottom:8px;}
+  .diary-entry{padding:6px 8px;border-bottom:1px solid rgba(60,30,15,0.2);font-size:12px;line-height:1.8;color:#c8b898;}
+  .diary-continue-btn{display:block;width:100%;margin-top:8px;background:rgba(60,30,15,0.85);border:2px solid #e09040;border-radius:14px;padding:9px;color:#e09040;font-size:13px;cursor:pointer;font-family:inherit;text-align:center;min-height:44px;pointer-events:auto;}
+  .supply-btn{background:rgba(60,30,15,0.85);border:2px solid #5a3a1a;border-radius:14px;padding:8px 12px;color:#e0c8a0;font-size:12px;cursor:pointer;font-family:inherit;width:100%;margin-top:5px;min-height:36px;}
+  .supply-btn:active{background:rgba(80,40,20,0.9);}
+  ::-webkit-scrollbar{width:3px;}
+  ::-webkit-scrollbar-track{background:rgba(15,10,6,0.3);}
+  ::-webkit-scrollbar-thumb{background:#5a3a1a;border-radius:2px;}
+  .fade-in{animation:fadeIn 0.3s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="top-bar">
+    <div class="day-info">📅 <span id="date-display">2050-07-07</span> 第<span class="day-number" id="day-num">1</span>天</div>
+    <div class="progress-container"><div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:3.3%"></div></div></div>
+    <div class="time-slot-text"><span id="time-slot">上午</span><span class="hunger-indicator" id="hunger-indicator"></span></div>
+  </div>
+  <button id="music-btn" class="on" onclick="toggleMusic()">🎵音乐开</button>
+  <div id="log-card"><div class="card-header">📜 日志更新</div><div class="card-content" id="log-card-content"></div><button class="card-continue" onclick="hideLogCard()">继续 →</button></div>
+  <div id="main-scene">
+    <div class="scene-illustration" id="scene-illustration"></div>
+    <div id="home-panel" style="display:flex;">
+      <div class="home-emoji">☠️</div><div class="home-title">走啊，一起活下去</div>
+      <div class="home-text">
+        <p><span class="highlight">2050年7月7日，星期五。</span></p>
+        <p>笑笑像往常一样在单位写材料。下午三点，窗外传来尖叫声——有人在大街上咬人。同事尖叫着跑进办公室，说楼下全是血。</p>
+        <p>她打开帮会群：<span class="highlight">"你们那边怎么样？"</span></p>
+        <p>小蓝秒回：<span class="highlight">"广东也是！"</span> 张黎发了丧尸照片。生生打了两个字：<span class="highlight">"上海。一样。"</span></p>
+        <p>笑笑想起原定7月10日的苏州聚会。<span class="highlight">"聚会还去吗？"</span></p>
+        <p>小蓝：<span class="highlight">"去。世界都这样了，不如见一面。"</span></p>
+        <p>张黎：<span class="highlight">"我开车过去。"</span> 生生：<span class="highlight">"上海过去近。"</span> 村长：<span class="highlight">"武汉出发。"</span></p>
+        <p>五个老网友在末日中踏上了前往苏州的路。<span class="highlight">至少不是一个人。</span></p>
+        <p style="color:#e09040;text-align:center;">—— 走啊，一起活下去 ——</p>
+      </div>
+      <button class="home-start-btn" id="home-start-btn" onclick="startGame()">开 始</button>
+    </div>
+    <div class="battle-container" id="battle-container"><div class="battle-scene"><div id="enemy-area"></div><div id="team-area"></div></div><div class="battle-log" id="battle-log"></div><div class="battle-commands" id="battle-commands"></div></div>
+  </div>
+  <div id="event-panel" style="display:none;"><div class="event-text" id="event-text"></div><div class="choices-container" id="choices-container"></div></div>
+  <div id="bottom-nav" style="display:none;">
+    <button class="nav-btn" onclick="openTeam()"><span class="nav-icon">👥</span>团队</button>
+    <button class="nav-btn" onclick="openBag()"><span class="nav-icon">🎒</span>物资</button>
+    <button class="nav-btn" onclick="openFS()"><span class="nav-icon">💕</span>羁绊</button>
+    <button class="nav-btn" onclick="openLog()"><span class="nav-icon">📜</span><span class="nav-badge" id="log-badge"></span>日志</button>
+    <button class="nav-btn" onclick="openSave()"><span class="nav-icon">💾</span>存档</button>
+  </div>
+</div>
+<div id="modal-container"></div>
+
+<script>
+  // ========== 音频系统 ==========
+  const BGM={ctx:null,on:true,gainNode:null,init(){try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();this.gainNode=this.ctx.createGain();this.gainNode.gain.value=0.02;this.gainNode.connect(this.ctx.destination);}catch(e){}},playNote(f,d,t='sine',v=0.5){if(!this.ctx||!this.on)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=t;o.frequency.value=f;g.gain.value=v*0.02;g.gain.exponentialRampToValueAtTime(0.001,this.ctx.currentTime+d);o.connect(g);g.connect(this.gainNode);o.start();o.stop(this.ctx.currentTime+d);},sequence(){if(!this.on||!this.ctx)return;const notes=[130,146,165,174,196,220,261,220,196,174,165,146];let t=0;notes.forEach((n,i)=>{setTimeout(()=>{if(!this.on)return;this.playNote(n,1.8,'sine',0.4+i*0.02);},t);t+=900;});setTimeout(()=>{if(this.on)this.sequence();},t+1200);},start(){this.on=true;document.getElementById('music-btn').textContent='🎵音乐开';document.getElementById('music-btn').classList.add('on');this.sequence();},stop(){this.on=false;document.getElementById('music-btn').textContent='🔇音乐关';document.getElementById('music-btn').classList.remove('on');}};BGM.init();
+  function toggleMusic(){if(BGM.on){BGM.stop();}else{BGM.start();}}
+  const sfx={ctx:null,init(){try{this.ctx=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}},tone(f,d,t='sine',v=0.04){if(!this.ctx)return;const o=this.ctx.createOscillator(),g=this.ctx.createGain();o.type=t;o.frequency.value=f;g.gain.value=v;g.gain.exponentialRampToValueAtTime(0.001,this.ctx.currentTime+d);o.connect(g);g.connect(this.ctx.destination);o.start();o.stop(this.ctx.currentTime+d);},click(){this.tone(600,0.05,'sine',0.04);},good(){this.tone(500,0.08,'sine',0.05);setTimeout(()=>this.tone(650,0.08,'sine',0.05),80);},bad(){this.tone(100,0.5,'sawtooth',0.07);}};sfx.init();
+  function rnd(mn,mx){return Math.floor(Math.random()*(mx-mn+1))+mn;}
+  function isAlive(id){return G.ch[id]&&G.ch[id].alive;}
+
+  // ========== 角色定义 ==========
+  const CH={xiaoxiao:{id:'xiaoxiao',n:'笑笑',e:'😊',d:'安徽公务员，圆框眼镜笑露虎牙。',hp:100,mhp:100,role:'输出'},xiaolan:{id:'xiaolan',n:'小蓝',e:'😄',d:'广东小职员，会做饭。辞职信写八遍。',hp:85,mhp:85,role:'辅助'},zhangli:{id:'zhangli',n:'张黎',e:'😏',d:'安徽汽车厂文员，黑框眼镜。段子手。',hp:100,mhp:100,role:'输出'},shengsheng:{id:'shengsheng',n:'生生',e:'🤓',d:'上海实习律师180cm，金丝眼镜。张黎师父。',hp:90,mhp:90,role:'策略'},cunzhang:{id:'cunzhang',n:'村长',e:'💪',d:'武汉程序员，不戴眼镜。Steam氪金大佬。',hp:120,mhp:120,role:'坦克'}};
+  const SC={opening:{m:'☠️',b:'苏州茶馆'},'🍽️':{m:'🍲🔥',b:'吃饭'},'🌙':{m:'🌙✨',b:'守夜'},'🤝':{m:'👥💬',b:'相聚'},'🚗':{m:'🚗🔧',b:'比亚迪'},'🎮':{m:'🎮💻',b:'游戏'},'📋':{m:'📋👓',b:'整理'},'💬':{m:'💬📱',b:'闲聊'},'🌻':{m:'🌻💔',b:'太阳花'},'📷':{m:'📷🍖',b:'琴琴'},'🔥':{m:'🔥💭',b:'围火'},'📊':{m:'📊🗣️',b:'会议'},'🔍':{m:'🔍🏚️',b:'搜索'},'🧟':{m:'🧟⚔️',b:'丧尸'},'👹':{m:'👹💀',b:'Boss'},'🏕️':{m:'🏕️😴',b:'休息'},'💊':{m:'💊🏥',b:'护理'},'🚶':{m:'🚶🔍',b:'外出'},'🏠':{m:'🏠🛡️',b:'安全屋'},'😊💔':{m:'😊💔',b:'牺牲'},'😢💔':{m:'😢💔',b:'告别'},'😏💔':{m:'😏💔',b:'眼镜'},'😰':{m:'😰',b:'挨饿'},'😱':{m:'😱',b:'夜袭'},'🧠':{m:'🧠',b:'崩溃'},'🌸':{m:'🌸',b:'花语'},'📖':{m:'📖',b:'日记'},'🎭':{m:'🎭',b:'面具'}};
+  function updScene(s){const el=document.getElementById('scene-illustration');const d=SC[s]||SC['🏕️'];el.innerHTML=`<div style="font-size:50px">${d.m}</div><span style="font-size:11px;color:#907050;display:block;margin-top:4px;">${d.b}</span>`;}
+
+  // ========== 日期系统 ==========
+  function getDate(day){
+    const start=new Date(2050,6,7); // 2050-07-07
+    const d=new Date(start);
+    d.setDate(d.getDate()+day-1);
+    const y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),dt=String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${dt}`;
+  }
+
+  // ========== 游戏状态 ==========
+  class GS{constructor(){this.reset();}
+    reset(){this.day=1;this.ts='上午';this.tss=['上午','下午'];this.tsi=0;this.ch={};Object.keys(CH).forEach(id=>{const c=CH[id];this.ch[id]={...c,hp:c.mhp,san:80,msan:100,hunger:100,mhunger:100,alive:true};});this.rs={food:18,mat:8,med:6};this.fs={'xiaoxiao-xiaolan':88,'xiaoxiao-shengsheng':85,'xiaolan-shengsheng':86,'zhangli-shengsheng':55,'zhangli-cunzhang':82,'xiaoxiao-zhangli':48,'xiaoxiao-cunzhang':45,'xiaolan-zhangli':52,'xiaolan-cunzhang':44,'shengsheng-cunzhang':46};this.sf={b5:false,b10:false,b15:false,b20:false,b25:false,b30:false,sunTalk:false,qinTalk:false,firstDinner:false,firstNight:false,firstMeet:false,earlySupply:false,safeIntro:false,diary5:false,diary10:false,diary15:false,diary20:false,diary25:false,diary30:false,glassFixed:false,fortBuilt:false,weaponMade:false,houseLv:0,xiaoD:false,lanD:false,liD:false,shengD:false,cunD:false, xiaoxiao_special:false, xiaolan_special:false, zhangli_special:false, shengsheng_special:false, cunzhang_special:false, day1_transition:false};this.log=[];this.bs={tb:0,win:0,lose:0};this.nl=0;this.lastEv='';this.pendingDiary=null;this.totalDeaths=0;this.sacrifices={};this.restCount=0; this.eventFlags={}; this.materialBoost=false;}
+    alive(){return Object.values(this.ch).filter(c=>c.alive);}ac(){return this.alive().length;}
+    over(){if(this.ac()===0)return{ov:true,tp:'lose'};if(this.day>30)return{ov:true,tp:'win'};return{ov:false};}
+    fsG(i1,i2){const k=`${i1}-${i2}`,kr=`${i2}-${i1}`;return this.fs[k]??this.fs[kr]??30;}
+    fsM(i1,i2,a){const k=`${i1}-${i2}`,kr=`${i2}-${i1}`;const key=this.fs[k]!==undefined?k:kr;const old=this.fs[key]||30;this.fs[key]=Math.max(0,Math.min(100,old+a));return this.fs[key];}
+    fsL(i1,i2){const v=this.fsG(i1,i2);if(v>=81)return'💞';if(v>=61)return'💕';if(v>=41)return'💛';return'🤝';}
+    use(f=0,m=0,med=0){if(this.rs.food<f||this.rs.mat<m||this.rs.med<med)return false;this.rs.food-=f;this.rs.mat-=m;this.rs.med-=med;return true;}
+    add(f=0,m=0,med=0){this.rs.food+=f;this.rs.mat+=m;this.rs.med+=med;}
+    getHouse(){const lv=['废墟','加固据点','小型堡垒','末日要塞'];const def=[0,10,20,35];const rest=[5,8,12,18];return{n:lv[this.sf.houseLv]||'废墟',def:def[this.sf.houseLv]||0,rest:rest[this.sf.houseLv]||5};}
+    updateHunger(){this.alive().forEach(c=>{c.hunger=Math.max(0,c.hunger-12); if(c.hunger<=0){c.hp-=5;c.san-=3;}else if(c.hunger<30){c.hp-=3;c.san-=2;}else if(c.hunger<60){c.hp-=2;c.san-=1;}});}
+    dc(){const a=this.ac();if(!this.use(Math.floor(a*0.8),0,0)){this.alive().forEach(c=>{c.hunger-=18;c.hp-=18;c.san-=12;});this.l('⚠️断粮了！','danger');}else{this.alive().forEach(c=>{c.hunger=Math.min(c.mhunger,c.hunger+30);});}}
+    checkDeaths(){this.alive().forEach(c=>{if(c.hp<=0&&!this.sacrifices[c.id]){c.alive=false;this.totalDeaths++;this.sacrifices[c.id]=true;this.triggerSacrifice(c.id);}});}
+    triggerSacrifice(id){const n=CH[id].n;switch(id){case'xiaoxiao':this.l(`💀${n}回头露出虎牙笑了笑："照顾好彼此。我先探探路——说不定那边也有剑三服务器。"`,'danger');this.l('她冲出门口。球棒挥舞的声音越来越远。然后是沉默。','danger');this.alive().forEach(o=>{o.san-=30;o.hp=Math.min(o.mhp,o.hp+25);});this.add(5,2,1);break;case'xiaolan':this.l(`💀${n}用最后的力气笑了一下："你们看...我笑了...所以你们也要...笑..."`,'danger');this.l('她的手滑落了。嘴角还挂着那个熟悉的笑容。','danger');this.alive().forEach(o=>{o.san-=25;o.mhp+=12;o.hp=o.mhp;});break;case'zhangli':this.l(`💀${n}摘下黑框眼镜递给生生："帮我保管。面试摔跤留的印子一直没换。"`,'danger');this.l('他冲了出去。爆炸声中最后喊了一句："帮我跟大家说——认识你们挺好的。"','danger');this.alive().forEach(o=>o.san-=25);this.add(2,6,2);break;case'shengsheng':this.l(`💀${n}推了推金丝眼镜，在笔记本上写下最后一个方程式。`,'danger');this.l('扉页上写着："致我的闺蜜们、我的徒弟、还有那个戴眼镜的宅男——这是我能给你们最后的礼物。"','danger');this.alive().forEach(o=>{o.san-=25;o.mhp+=15;o.hp=o.mhp;});this.add(0,10,5);break;case'cunzhang':this.l(`💀${n}靠在墙上，掏出手机。屏幕上是一个未完成的游戏——主角就是他的四个队友。`,'danger');this.l('最后一行代码：// 致我的队友们——这个游戏，一定要通关啊。','danger');this.alive().forEach(o=>{o.san-=25;o.mhp+=10;o.hp=o.mhp;});this.add(3,8,0);break;}sfx.bad();}
+    l(msg,cls=''){this.log.push({d:this.day,t:this.ts,m:msg,c:cls});this.nl++;}
+    nxt(){this.tsi++;if(this.tsi>=this.tss.length){this.tsi=0;this.day++;this.updateHunger();this.checkDeaths();this.dc();autoSave();this.checkDiary();}this.ts=this.tss[this.tsi];const house=this.getHouse();const rate=this.sf.glassFixed?house.rest:Math.floor(house.rest/2);this.alive().forEach(c=>c.san=Math.min(c.msan,c.san+rate));}
+    checkDiary(){const dd={5:'diary5',10:'diary10',15:'diary15',20:'diary20',25:'diary25',30:'diary30'};if(dd[this.day]&&!this.sf[dd[this.day]]){this.sf[dd[this.day]]=true;this.pendingDiary=this.day;}}}
+  const G=new GS();
+
+  // ========== 辅助函数 ==========
+  function hasLowHP(t=25){return G.alive().some(c=>c.hp<t);}
+  function getLowHP(t=25){const low=G.alive().filter(c=>c.hp<t).sort((a,b)=>a.hp-b.hp);return low.length>0?low[0]:null;}
+  function hasLowSan(t=30){return G.alive().some(c=>c.san<t);}
+
+  // ========== 日志卡片 ==========
+  function showLogCard(logs){const el=document.getElementById('log-card');const content=document.getElementById('log-card-content');const recent=logs||G.log.slice(-5);content.innerHTML=recent.map(l=>`<div style="margin-bottom:3px;color:${l.c==='important'?'#e09040':l.c==='danger'?'#cc4040':l.c==='friendship'?'#d080c0':'#d0c0a0'}">📝 ${l.m}</div>`).join('');el.style.display='block';}
+  function hideLogCard(){document.getElementById('log-card').style.display='none';G.nl=0;updateBadge();G.nxt();G.checkDeaths();updTop();if(G.pendingDiary&&checkAndShowDiary())return;if(G.over().ov){showEnd(G.over());return;}adv();}
+  function showDiary(day){const rl=G.log.filter(l=>l.d>day-5&&l.d<=day).slice(-15);let h=`<div class="diary-header">📜 生存日记·第${day}天 (${getDate(day)})</div>`;h+=`<div class="diary-summary">存活${G.ac()}人|🍖${G.rs.food}|阵亡${G.totalDeaths}人|安全屋:${G.getHouse().n}</div>`;if(rl.length===0)h+='<div class="diary-entry" style="color:#666">这五天很平静。</div>';else rl.forEach(l=>{h+=`<div class="diary-entry"><span style="color:#706050;font-size:8px">[第${l.d}天·${l.ts}]</span> ${l.m}</div>`;});h+=`<button class="diary-continue-btn" onclick="closeDiary()">继续前行 →</button>`;document.getElementById('modal-container').innerHTML=`<div class="modal-overlay"><div class="modal-panel">${h}</div></div>`;}
+  function closeDiary(){document.getElementById('modal-container').innerHTML='';G.pendingDiary=null;adv();}
+  function checkAndShowDiary(){if(G.pendingDiary){showDiary(G.pendingDiary);return true;}return false;}
+
+  // ========== 战斗系统 ==========
+  let BS=null;
+  const EN={zb:{n:'丧尸',e:'🧟',hp:18,mhp:18,atk:5,def:2},hb:{n:'丧尸群',e:'🧟‍♂️',hp:25,mhp:25,atk:8,def:3},bm:{n:'变异体',e:'👹',hp:80,mhp:80,atk:22,def:7}};
+  function startBT(tp){document.getElementById('event-panel').style.display='none';document.getElementById('battle-container').style.display='flex';document.getElementById('bottom-nav').style.display='none';let type='zb';if(tp==='bm')type='bm';else if(tp==='hr')type='hb';const mul=G.day<=10?0.4:G.day<=20?0.7:1.1;const t=EN[type];const es=[{...t,id:type+'_0',hp:Math.floor(t.mhp*mul),mhp:Math.floor(t.mhp*mul),atk:Math.floor(t.atk*mul),def:Math.floor(t.def*mul)}];const tm=G.alive().sort(()=>Math.random()-0.5).slice(0,Math.min(2,G.ac())).map(c=>({...c,chp:c.hp,def:false}));BS={es,tm,log:[],ov:false};rndBT();BS.log.push('⚡点击敌人攻击！');updBL();}
+  function atkEn(i){if(!BS||BS.ov)return;const e=BS.es[i];if(!e||e.hp<=0)return;sfx.click();const a=BS.tm[0];let d=18+(G.sf.weaponMade?8:0);if(Math.random()<0.12){d=Math.floor(d*1.5);BS.log.push('💥暴击！');}d=Math.max(1,d-e.def);e.hp-=d;BS.log.push(`⚔️${a.n}→${e.n}${d}伤`);if(e.hp<=0){e.hp=0;BS.log.push(`💀${e.n}击杀！`);sfx.bad();}if(BS.es.every(e=>e.hp<=0)){endBT('win');return;}rndBT();updBL();enATK();}
+  function enATK(){if(!BS||BS.ov)return;const ae=BS.es.filter(e=>e.hp>0),at=BS.tm.filter(c=>c.chp>0);if(ae.length===0){endBT('win');return;}if(at.length===0){endBT('lose');return;}const e=ae[0];const t=at[Math.floor(Math.random()*at.length)];let d=e.atk;const house=G.getHouse();d=Math.max(1, d - Math.floor(house.def/3));if(t.def){d=Math.floor(d*0.35);BS.log.push(`🛡️${t.n}格挡`);t.def=false;}d=Math.max(1,d);t.chp-=d;BS.log.push(`👊${e.n}→${t.n}${d}伤`);if(t.chp<=0){t.chp=0;BS.log.push(`💔${t.n}倒下！`);sfx.bad();if(BS.tm.every(c=>c.chp<=0)){endBT('lose');return;}}rndBT();updBL();}
+  function btAct(act){if(!BS||BS.ov)return;sfx.click();const a=BS.tm[0];if(act==='def'){a.def=true;BS.log.push(`🛡️${a.n}防御`);enATK();rndBT();updBL();}else if(act==='item'&&G.rs.med>0){G.use(0,0,1);const t=BS.tm.find(c=>c.chp<c.mhp);if(t){t.chp=Math.min(t.mhp,t.chp+25);BS.log.push(`💊${t.n}+25HP`);}enATK();rndBT();updBL();}else{BS.log.push('❌无道具');updBL();}}
+  function endBT(rs){if(!BS||BS.ov)return;BS.ov=true;G.bs.tb++;if(rs==='win'){G.bs.win++;sfx.good();G.add(rnd(1,4),rnd(1,3),rnd(0,2));G.l('✅赢了！获得物资。','important');}else{G.bs.lose++;G.l('💀惨败...','danger');BS.tm.forEach(c=>{const cd=G.ch[c.id];if(cd&&c.chp<=0&&Math.random()<0.2){cd.alive=false;cd.hp=0;G.totalDeaths++;G.triggerSacrifice(c.id);}else if(cd){cd.hp=Math.max(5,Math.floor(c.chp*0.4));cd.san-=20;}});}setTimeout(()=>{document.getElementById('battle-container').style.display='none';document.getElementById('event-panel').style.display='block';document.getElementById('bottom-nav').style.display='flex';BS=null;G.checkDeaths();showLogCard(G.log.slice(-5));},1000);rndBT();updBL();}
+  function rndBT(){if(!BS)return;document.getElementById('enemy-area').innerHTML=BS.es.map((e,i)=>`<div onclick="atkEn(${i})" style="text-align:center;margin:4px;cursor:pointer;${e.hp<=0?'opacity:0.2':''};min-width:50px;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;"><div style="font-size:32px">${e.e}</div><div style="color:${e.hp<=0?'#555':'#cc4040'};font-size:9px">${e.n}</div><div class="stat-bar" style="width:45px;margin:2px auto"><div class="stat-fill hp-fill" style="width:${(e.hp/e.mhp)*100}%"></div></div></div>`).join('');document.getElementById('team-area').innerHTML=BS.tm.map(c=>`<div style="text-align:center;margin:4px"><div style="font-size:24px;${c.chp<=0?'opacity:0.2':''}">${c.e}</div><div style="color:#e09040;font-size:9px">${c.n}</div><div class="stat-bar" style="width:38px;margin:2px auto"><div class="stat-fill hp-fill" style="width:${(c.chp/c.mhp)*100}%"></div></div>${c.def?'<div style="color:#4488ff;font-size:6px">🛡️</div>':''}</div>`).join('');document.getElementById('battle-commands').innerHTML=`<button class="battle-btn" onclick="btAct('def')">🛡️防御</button><button class="battle-btn" onclick="btAct('item')">💊道具</button>`;}
+  function updBL(){if(!BS)return;document.getElementById('battle-log').innerHTML=BS.log.slice(-4).map(l=>`<div>${l}</div>`).join('');}
+
+  // ========== 新增人性 & 心理活动事件 ==========
+  const HUMANITY_EVENTS = [
+    { id: 'guilt_memory', ti: '愧疚的夜晚', tx: '夜深了，笑笑躺在茶馆的地板上，盯着天花板。她想起末日前的最后一个周末，她因为加班没回家看父母。现在电话打不通了。', sc: '🌙',
+      ch: [{ tx: '💭 写一封寄不出的信', h: '理智+15, 羁绊+10', ex: () => { G.l('💭 笑笑摸黑在笔记本上写道："爸，妈，我在苏州。我很好。你们也要好好的。" 眼泪滴在纸上。','friendship'); G.alive().forEach(c=>c.san+=15); G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,2);});}); return 'log'; } }] },
+    { id: 'trust_test', ti: '信任的考验', tx: '张黎发现了一批物资，但附近有幸存者虎视眈眈。他面临选择：抢走物资，还是和陌生人分享？', sc: '🔍',
+      ch: [{ tx: '🤝 分享物资', h: '全员理智+20, 羁绊+15', ex: () => { G.l('🤝 张黎把物资分了一半给那对母女。她们哭着道谢。张黎说："我也有妈妈。"','friendship'); G.alive().forEach(c=>c.san+=20); G.add(2,1,0); G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,3);});}); return 'log'; } },
+        { tx: '⚔️ 独自占有', h: '获得物资, 理智-10', ex: () => { G.l('⚔️ 张黎拿走了所有物资。他告诉自己这是为了团队，但心里总有个声音在问：这样对吗？','danger'); G.add(4,3,1); G.alive().forEach(c=>c.san-=10); return 'log'; } }] },
+    { id: 'hope_speech', ti: '希望的演说', tx: '生生站在茶馆中央，对大家说："我知道很绝望。但我们有彼此。只要我们还在喘气，就没有输。" 她推了推金丝眼镜，眼里有光。', sc: '🔥',
+      ch: [{ tx: '🗣️ 回应她', h: '全员理智+30, 羁绊+20', ex: () => { G.l('🗣️ 笑笑先鼓起掌来，然后是所有人。生生笑了，那是末日里最灿烂的笑容。','friendship'); G.alive().forEach(c=>c.san+=30); G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,5);});}); return 'log'; } }] },
+    { id: 'sacrifice_choice', ti: '牺牲的觉悟', tx: '丧尸群逼近，小蓝主动提出断后。她说："我跑得慢，但能拖住它们。你们先走。" 大家愣住了。', sc: '🧟',
+      ch: [{ tx: '💪 拒绝牺牲', h: '全员理智+15, 羁绊+20', ex: () => { G.l('💪 笑笑拉住小蓝："要死一起死。我们走。" 五人合力突围。','friendship'); G.alive().forEach(c=>c.san+=15); G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,6);});}); return 'log'; } },
+        { tx: '😢 接受她的牺牲', h: '全员理智-20, 但获得更多物资', ex: () => { G.l('😢 小蓝冲了出去。她的声音越来越远："帮我照顾好我的煲仔饭店...等末日结束了，要开一家。"','danger'); G.alive().forEach(c=>c.san-=20); G.add(6,4,2); G.ch.xiaolan.alive=false; G.totalDeaths++; G.triggerSacrifice('xiaolan'); return 'log'; } }] },
+    { id: 'memory_box', ti: '记忆的匣子', tx: '村长翻出一个铁盒，里面是琴琴写给他的信，还有一张他们第一次见面的火车票。他捧着铁盒，手在发抖。', sc: '📦',
+      ch: [{ tx: '📖 分享故事', h: '全员理智+25, 羁绊+15', ex: () => { G.l('📖 村长把信读给大家听。琴琴在信里写："不管世界变成什么样，你都要相信，有人在等你。"','friendship'); G.alive().forEach(c=>c.san+=25); G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,4);});}); return 'log'; } }] }
+  ];
+
+  // ========== 角色专属事件 (心理活动增强) ==========
+  const SPECIAL_EVENTS = {
+    xiaoxiao: {
+      flag: 'xiaoxiao_special',
+      trigger: () => G.day >= 4 && G.ts === '上午' && isAlive('xiaoxiao') && !G.sf.xiaoxiao_special && G.rs.mat >= 1,
+      event: {
+        ti: '笑笑的比亚迪与焦虑',
+        tx: '笑笑摸着比亚迪的方向盘，想起末日前的每个加班夜。她突然哽咽："我他妈为什么要那么拼？现在连父母都联系不上了。"',
+        sc: '🚗',
+        ch: [
+          { tx: '🔧 改装比亚迪 (消耗1材料)', h: '移动仓库+10防御', ex: () => { if(G.use(0,1,0)){ G.sf.xiaoxiao_special=true; G.l('🚗 笑笑红着眼眶加固了比亚迪。"至少这辆车还能保护你们。"','important'); G.alive().forEach(c=>c.hp+=8); G.add(2,2,1); return 'log'; } } },
+          { tx: '💬 倾诉内心', h: '羁绊+20, 理智+15', ex: () => { G.sf.xiaoxiao_special=true; G.l('💬 笑笑对大家说出了自己的恐惧和愧疚。小蓝抱住了她："你不是一个人。"','friendship'); G.alive().forEach(c=>c.san+=15); G.fsM('xiaoxiao','xiaolan',12); G.fsM('xiaoxiao','shengsheng',10); return 'log'; } }
+        ]
+      }
+    },
+    xiaolan: {
+      flag: 'xiaolan_special',
+      trigger: () => G.day >= 5 && G.ts === '下午' && isAlive('xiaolan') && !G.sf.xiaolan_special && G.rs.food >= 2,
+      event: {
+        ti: '小蓝的煲仔饭与乡愁',
+        tx: '小蓝翻出腊肠和米，她说："我爸爸以前总说，没有什么是一顿煲仔饭解决不了的。" 她背过身去擦眼泪。',
+        sc: '🍽️',
+        ch: [
+          { tx: '🍚 一起吃饭 (消耗2食物)', h: '全员+20HP + 理智', ex: () => { if(G.use(2,0,0)){ G.sf.xiaolan_special=true; G.l('🥘 小蓝把饭端上来，大家吃着吃着都哭了。这是家的味道。','important'); G.alive().forEach(c=>{ c.hp=Math.min(c.mhp,c.hp+20); c.san+=20; c.hunger=Math.min(c.mhunger,c.hunger+50); }); return 'log'; } } },
+          { tx: '📖 分享父亲的故事', h: '羁绊+25', ex: () => { G.sf.xiaolan_special=true; G.l('📖 小蓝讲起她父亲如何教她做饭。"他说，会做饭的人，永远不会饿死。"','friendship'); G.alive().forEach(c=>c.san+=20); G.fsM('xiaolan','zhangli',15); return 'log'; } }
+        ]
+      }
+    },
+    zhangli: {
+      flag: 'zhangli_special',
+      trigger: () => G.day >= 7 && G.ts === '上午' && isAlive('zhangli') && !G.sf.zhangli_special && G.rs.mat >= 2,
+      event: {
+        ti: '张黎的陷阱与孤独',
+        tx: '张黎一边组装陷阱一边说："我以前总是一个人修车，现在还是一个人守夜。" 他苦笑了一下。',
+        sc: '🔧',
+        ch: [
+          { tx: '⚙️ 制作陷阱 (消耗2材料)', h: '防御+15', ex: () => { if(G.use(0,2,0)){ G.sf.zhangli_special=true; G.l('🔩 张黎布下陷阱后，笑笑拍了拍他的肩："你现在不是一个人了。"','important'); G.alive().forEach(c=>c.hp+=10); G.sf.houseLv = Math.min(3, G.sf.houseLv+1); return 'log'; } } },
+          { tx: '🔧 维修武器 + 谈心', h: '全员攻击+8, 理智+15', ex: () => { G.sf.zhangli_special=true; G.l('🔧 张黎修好武器后，生生递给他一杯热水："你从来都不是一个人。"','friendship'); G.sf.weaponMade=true; G.alive().forEach(c=>c.san+=15); return 'log'; } }
+        ]
+      }
+    },
+    shengsheng: {
+      flag: 'shengsheng_special',
+      trigger: () => G.day >= 9 && G.ts === '下午' && isAlive('shengsheng') && !G.sf.shengsheng_special && G.rs.med >= 1,
+      event: {
+        ti: '生生的眼镜与恐惧',
+        tx: '生生摘下金丝眼镜擦了擦，声音有些颤抖："其实我每天晚上都在想，要是明天醒不来怎么办。但我不敢说。"',
+        sc: '📖',
+        ch: [
+          { tx: '⚖️ 谈判技巧 (消耗1医疗)', h: '外交+20', ex: () => { if(G.use(0,0,1)){ G.sf.shengsheng_special=true; G.l('⚖️ 生生强打精神，用最后的理智和幸存者交换了物资。','important'); G.add(4,3,2); G.alive().forEach(c=>c.san+=15); return 'log'; } } },
+          { tx: '📝 撰写日记 + 宣泄', h: '全员策略+10, 理智+20', ex: () => { G.sf.shengsheng_special=true; G.l('📝 生生把恐惧写在日记里，然后撕掉。她说："说出来就好多了。"','friendship'); G.alive().forEach(c=>{c.san+=20; c.hp+=8;}); return 'log'; } }
+        ]
+      }
+    },
+    cunzhang: {
+      flag: 'cunzhang_special',
+      trigger: () => G.day >= 11 && G.ts === '上午' && isAlive('cunzhang') && !G.sf.cunzhang_special && G.rs.mat >= 2,
+      event: {
+        ti: '村长的电台与希望',
+        tx: '村长拼命调试电台，他怕听到坏消息，更怕什么也听不到。"琴琴...你一定要活着啊。"',
+        sc: '📻',
+        ch: [
+          { tx: '📡 全力联系 (消耗2材料)', h: '希望+20', ex: () => { if(G.use(0,2,0)){ G.sf.cunzhang_special=true; G.l('📡 村长终于听到琴琴的声音："我还在！" 他瘫坐在地上，泪流满面。','important'); G.alive().forEach(c=>c.san+=25); G.add(3,2,1); return 'log'; } } },
+          { tx: '💪 信念传递', h: '羁绊+20', ex: () => { G.sf.cunzhang_special=true; G.l('💪 村长把琴琴的话刻在墙上："等我们。" 五个字，比任何武器都有力量。','friendship'); G.alive().forEach(c=>c.san+=20); G.fsM('cunzhang','zhangli',12); G.fsM('cunzhang','shengsheng',12); return 'log'; } }
+        ]
+      }
+    }
+  };
+
+  // ========== 随机事件池 (高触发) ==========
+  const RANDOM_EVENTS = [
+    { id: 'rain_storm', ti: '暴雨与回忆', tx: '暴雨如注，小蓝突然说："我小时候最怕打雷，我妈妈会抱着我。" 她缩了缩身子。', sc: '🌧️', w: 10,
+      ch: [{ tx: '⛑️ 加固屋顶 (消耗1材料)', h: '全员恢复', ex: () => { if(G.use(0,1,0)){ G.l('☔ 大家一边干活一边互相打气。','important'); G.alive().forEach(c=>{c.san+=10;c.hp+=5;}); return 'log';} } },
+        { tx: '💭 围坐谈心', h: '理智+15', ex: () => { G.l('🌧️ 笑笑说："我以前也怕黑，后来学会了开灯睡觉。" 大家都笑了。', 'friendship'); G.alive().forEach(c=>c.san+=15); return 'log'; } }] },
+    { id: 'looters', ti: '人性的考验', tx: '几个幸存者持械靠近，张黎握紧了扳手。但为首的少年突然跪下："求你们...我妹妹发烧了..."', sc: '😱', w: 8,
+      ch: [{ tx: '💊 分享医疗品', h: '全员理智+20, 羁绊+10', ex: () => { if(G.use(0,0,1)){ G.l('💊 生生把绷带和药给了少年。"你妹妹会好起来的。"','friendship'); G.alive().forEach(c=>c.san+=20); return 'log';} } },
+        { tx: '🛡️ 保持警惕', h: '防御+5', ex: () => { G.l('🛡️ 张黎拒绝了他们，但心里很不是滋味。','danger'); G.alive().forEach(c=>c.san-=5); return 'log'; } }] },
+    { id: 'ghost_story', ti: '恐惧与勇气', tx: '村长主动说："我来讲个笑话吧。" 然后他讲了一个很冷的笑话，大家都笑了，连丧尸的嘶吼都显得没那么可怕了。', sc: '🔥', w: 7,
+      ch: [{ tx: '📖 一起笑', h: '羁绊+20, 理智+15', ex: () => { G.l('📖 笑笑说："村长，你以后可以去讲脱口秀。"','friendship'); G.alive().forEach(c=>c.san+=15); const alive=G.alive(); for(let i=0;i<alive.length;i++){ for(let j=i+1;j<alive.length;j++){ G.fsM(alive[i].id, alive[j].id, 5); } } return 'log'; } }] },
+    { id: 'solar_flare', ti: '电磁风暴与孤独', tx: '所有设备失灵，世界陷入死寂。生生说："现在真的只有我们了。" 黑暗中，她攥紧了笑笑的手。', sc: '🌌', w: 6,
+      ch: [{ tx: '⚡ 保护设备 (消耗1材料)', h: '保留技术', ex: () => { if(G.use(0,1,0)){ G.l('⚡ 村长用最后一块电池保住了收音机。','important'); G.alive().forEach(c=>c.san+=10); return 'log';} } },
+        { tx: '🙏 牵手等待', h: '理智+10', ex: () => { G.l('🌌 五个人在黑暗中手牵着手，谁也没说话，但谁也没放手。','friendship'); G.alive().forEach(c=>c.san+=10); return 'log'; } }] }
+  ];
+
+  // ========== 内置事件 (第一天过渡剧情) ==========
+  const EV={
+    early_supply:{id:'early_supply',ti:'整理行装',tx:'刚到苏州茶馆，大家把各自带来的物资集中起来。笑笑从比亚迪后备箱搬出一箱水和零食，小蓝行李箱里有广东特产，村长背包装满了应急物品。',sc:'📋',cd:()=>G.day===1&&!G.sf.earlySupply,w:20,ch:[{tx:'📋清点物资',h:'了解初始资源',ex:()=>{G.sf.earlySupply=true;G.l('五人把各自带来的东西摊在茶馆桌上。','important');G.l('笑笑搬出一箱矿泉水和几包饼干："公务员的囤货习惯。还有我妈硬塞的。"');G.l('小蓝打开行李箱——除了衣服，全是广东零食。"我本来想给你们带的。"');G.l('张黎从车里拿出一个工具箱："汽车厂的。没带吃的，带了这个。"');G.l('生生从公文包里翻出几盒胃药和绷带："开庭应急用的。没想到末日用上了。"');G.l('村长打开背包——创可贴、充电宝、压缩饼干、甚至还有一个指南针。"琴琴帮我收拾的。她说万一地震呢。"');G.l('物资堆在一起，够撑几天了。这是他们在末日里的全部家当。','important');G.add(3,2,1);G.alive().forEach(c=>c.san+=10);return'log';}}]},
+    safe_house_intro:{id:'safe_house_intro',ti:'茶馆避风港',tx:'这家茶馆虽然破旧，但门窗还算完整。张黎检查了一圈，用工具箱里的东西加固了入口。村长在角落里发现了一个收音机——虽然没信号，但让人安心。',sc:'🏠',cd:()=>G.day<=2&&!G.sf.safeIntro,w:18,ch:[{tx:'🏠布置安全屋',h:'了解安全屋系统',ex:()=>{G.sf.safeIntro=true;G.l('张黎用汽车厂学的技术加固了茶馆入口。"这不比我们厂里那些破门强。"');G.l('村长摆弄着收音机，偶尔能收到一些杂音。"如果有信号，琴琴应该会联系我。"');G.l('小蓝在角落整理出一个厨房区域。笑笑把比亚迪停在门口，随时可以出发。');G.l('生生在一张桌子上摆好笔记本——她准备记录每天的物资变化。');G.l('这家茶馆现在成了他们的安全屋。虽然简陋，但是一个可以称之为"家"的地方。','important');G.alive().forEach(c=>{c.san+=12;c.hp+=5;});return'log';}}]},
+    first_dinner:{id:'first_dinner',ti:'第一顿热饭',tx:'末日第一个下午。小蓝用有限食材做了热饭。五个老网友围坐——群里聊了无数深夜，这还是第一次一起吃饭。',sc:'🍽️',cd:()=>!G.sf.firstDinner&&G.day<=3,w:15,ch:[{tx:'🍽️围坐吃饭',ex:()=>{G.sf.firstDinner=true;G.use(1,0,0);G.l('五人端着碗，火光映在脸上。群里聊了好几年，真坐一起吃饭还是头一回。','important');G.alive().forEach(c=>{c.san+=10;c.hp+=8;c.hunger=Math.min(c.mhunger,c.hunger+35);});return'log';}},{tx:'🍳小蓝教张黎做饭',ex:()=>{G.sf.firstDinner=true;if(isAlive('xiaolan')&&isAlive('zhangli')){G.l('小蓝冲张黎扬下巴："你之前群里说要学做饭？来，我教你。"');G.fsM('zhangli','xiaolan',8);}return'log';}}]},
+    first_night:{id:'first_night',ti:'第一个夜晚',tx:'末日第一个夜晚。五人围坐篝火旁。跟群里深夜连麦有点像——只是这次是真的危险。',sc:'🌙',cd:()=>!G.sf.firstNight&&G.day<=3,w:15,ch:[{tx:'💬围坐聊天',ex:()=>{G.sf.firstNight=true;G.l('五人围坐篝火旁小声聊着。跟以前深夜连麦一样——只是这次不需要耳机。');G.alive().forEach(c=>c.san+=10);return'log';}}]},
+    first_meet:{id:'first_meet',ti:'终于见面了',tx:'末日第二天。群里聊了好几年的人终于面对面。感觉既熟悉又新鲜——跟群里一样，只是这次是真的坐在一起。',sc:'🤝',cd:()=>!G.sf.firstMeet&&G.day>=1,w:12,ch:[{tx:'🎮聊近况',ex:()=>{G.sf.firstMeet=true;G.l('五人终于面对面坐下。不是在游戏里，不是在群里。是真人。','important');G.alive().forEach(c=>c.san+=15);if(isAlive('xiaoxiao')&&isAlive('xiaolan'))G.fsM('xiaoxiao','xiaolan',5);if(isAlive('zhangli')&&isAlive('cunzhang'))G.fsM('zhangli','cunzhang',5);return'log';}}]},
+    day1_transition:{id:'day1_transition',ti:'末日第一天的傍晚',tx:'夕阳如血，大家坐在茶馆门口。笑笑轻声说："我以前总想在群里约你们吃饭，现在终于坐在一起了，但世界却变成了这样。" 没有人回答，但有人悄悄握住了她的手。',sc:'🌅',cd:()=>G.day===1&&G.ts==='下午'&&G.sf.firstMeet&&!G.sf.day1_transition,w:20,ch:[{tx:'🌅 看夕阳',h:'全员理智+15，羁绊+10',ex:()=>{G.sf.day1_transition=true;G.l('夕阳下，村长说："不管怎么样，至少我们在一起。"','friendship');G.alive().forEach(c=>c.san+=15);G.alive().forEach(c=>{G.alive().forEach(o=>{if(c.id!==o.id)G.fsM(c.id,o.id,3);});});return'log';}}]},
+    dispatch:{id:'dispatch',ti:'今日派遣',tx:'每天上午，决定派谁外出寻找物资。每个人有不同的特长——被派出去的人会消耗一些体力但可能带回重要物资。',sc:'🚶',cd:()=>G.ac()>=2&&G.ts==='上午'&&G.day>=1,w:14,ch:[(()=>{const c=G.alive().find(c=>c.id==='xiaoxiao');return c?{tx:`😊笑笑·开比亚迪搜索`,h:'获多种物资',ex:()=>{if(Math.random()<0.6){G.add(rnd(1,4),rnd(1,3),0);G.l('笑笑开比亚迪找到物资。');sfx.good();}else{G.l('笑笑出去锻炼了技能。');}G.ch.xiaoxiao.hunger=Math.max(0,G.ch.xiaoxiao.hunger-10);return'log';}}:null;})(),(()=>{const c=G.alive().find(c=>c.id==='xiaolan');return c?{tx:`😄小蓝·寻找食材`,h:'获较多食物',ex:()=>{if(Math.random()<0.7){G.add(rnd(2,5),0,0);G.l('小蓝找到食材！');sfx.good();}else{G.add(1,0,0);}G.ch.xiaolan.hunger=Math.max(0,G.ch.xiaolan.hunger-10);return'log';}}:null;})(),(()=>{const c=G.alive().find(c=>c.id==='zhangli');return c?{tx:`😏张黎·搜寻零件`,h:'获较多材料',ex:()=>{if(Math.random()<0.6){G.add(0,rnd(2,4),0);G.l('张黎找到零件！');sfx.good();}else{G.ch.zhangli.san+=10;}G.ch.zhangli.hunger=Math.max(0,G.ch.zhangli.hunger-10);return'log';}}:null;})(),(()=>{const c=G.alive().find(c=>c.id==='shengsheng');return c?{tx:`🤓生生·逻辑搜索`,h:'可能获医疗品',ex:()=>{if(Math.random()<0.5){G.add(0,0,rnd(1,3));G.l('生生找到医疗品！');sfx.good();}else{G.ch.shengsheng.san+=12;}G.ch.shengsheng.hunger=Math.max(0,G.ch.shengsheng.hunger-10);return'log';}}:null;})(),(()=>{const c=G.alive().find(c=>c.id==='cunzhang');return c?{tx:`💪村长·数据分析`,h:'获多种物资',ex:()=>{if(Math.random()<0.55){G.add(rnd(1,3),rnd(1,3),rnd(0,1));G.l('村长找到物资！');sfx.good();}else{G.ch.cunzhang.hp=Math.min(G.ch.cunzhang.mhp,G.ch.cunzhang.hp+8);}G.ch.cunzhang.hunger=Math.max(0,G.ch.cunzhang.hunger-10);return'log';}}:null;})(),].filter(c=>c!==null)},
+    safehouse_upgrade:{id:'safehouse_upgrade',ti:'升级安全屋',tx:'消耗材料升级安全屋。当前：'+G.getHouse().n+'。升级后获得更好的防御和休息效果。',sc:'🏠',cd:()=>G.rs.mat>=3&&G.sf.houseLv<3&&G.day>=3,w:10,ch:[{tx:`🏠升级(${(G.sf.houseLv+1)*3}材料)`,h:'提升防御和休息',ex:()=>{const cost=(G.sf.houseLv+1)*3;if(G.use(0,cost,0)){G.sf.houseLv++;G.l(`🏠安全屋升级为【${G.getHouse().n}】！防御+${G.getHouse().def}，休息+${G.getHouse().rest}。`,'important');sfx.good();}return'log';}}]},
+    search:{id:'search',ti:'搜索物资',tx:'你们决定出去搜索。',sc:'🔍',cd:()=>G.ac()>=2&&G.ts==='上午'&&G.day>=1,w:10,ch:[{tx:'🔍搜索',h:'可能获物资',ex:()=>{if(Math.random()<0.15){startBT('hr');return'bt';}else if(Math.random()<0.5){G.add(rnd(1,5),rnd(1,4),0);G.l('✅找到物资！');sfx.good();}else{G.l('找了很久只找到零碎。');}return'log';}}]},
+    use_mat:{id:'use_mat',ti:'利用材料',tx:'制作工具或修理装备。',sc:'📋',cd:()=>G.rs.mat>=2&&G.day>=3,w:8,ch:[{tx:'🔧制作武器(3材料)',h:'战斗伤害+8',ex:()=>{if(!G.sf.weaponMade&&G.use(0,3,0)){G.sf.weaponMade=true;G.l('🔧制作武器！','important');}return'log';}},{tx:'👓修眼镜(2材料)',h:'理智恢复翻倍',ex:()=>{if(!G.sf.glassFixed&&G.use(0,2,0)){G.sf.glassFixed=true;G.alive().forEach(c=>c.san+=10);G.l('👓修好眼镜！','important');}return'log';}}]},
+    meal:{id:'meal',ti:'吃饭时间',tx:'又到吃饭时间。',sc:'🍽️',cd:()=>G.ac()>=3&&G.rs.food>=3&&G.sf.firstDinner,w:7,ch:[{tx:'🍽️吃饭(1食物)',h:'+5HP+5理智·恢复饥饿',ex:()=>{if(G.use(1,0,0)){G.alive().forEach(c=>{c.san+=5;c.hp+=5;c.hunger=Math.min(c.mhunger,c.hunger+40);});G.l('大家边吃边聊。');}return'log';}}]},
+    starving:{id:'starving',ti:'断粮了',tx:'食物所剩无几。',sc:'😰',cd:()=>G.rs.food<3&&G.ac()>=2,w:15,ch:[{tx:'😰忍饥挨饿',h:'全员-15HP',ex:()=>{G.l('没有食物了！','danger');G.alive().forEach(c=>{c.hunger=Math.max(0,c.hunger-20);c.hp-=15;c.san-=12;});return'log';}},{tx:'🔍紧急搜索',h:'尝试找食物',ex:()=>{if(Math.random()<0.35){G.add(rnd(1,4),0,0);G.l('✅找到食物！');sfx.good();}else{G.alive().forEach(c=>{c.hp-=8;c.san-=8;});}return'log';}}]},
+    chat:{id:'chat',ti:'闲聊时光',tx:'难得的空闲。这群老网友开始聊天——跟群里一样，话题从工作到游戏到吐槽。',sc:'💬',cd:()=>G.ac()>=3&&G.day>=3,w:7,ch:[{tx:'💬聊天',h:'羁绊+10·理智+8',ex:()=>{const cs=G.alive();if(cs.length>=2){const c1=cs[Math.floor(Math.random()*cs.length)];const c2=cs.filter(c=>c.id!==c1.id)[Math.floor(Math.random()*(cs.length-1))];G.l(`${c1.n}和${c2.n}聊起末日前的生活。原来大家都恨上班——在群里吐槽了好几年了。`);G.fsM(c1.id,c2.id,10);c1.san+=8;c2.san+=8;}return'log';}}]},
+    low_san:{id:'low_san',ti:'撑不住了',tx:'有人撑不住了。呜咽声从角落传来。',sc:'🧠',cd:()=>hasLowSan(28)&&G.ac()>=2&&G.day>=3,w:14,ch:[{tx:'💕安慰ta',h:'理智+25·羁绊+12',ex:()=>{const lo=G.alive().filter(c=>c.san<28).sort((a,b)=>a.san-b.san)[0];if(lo){let bf=null,bv=0;G.alive().forEach(o=>{if(o.id!==lo.id){const fs=G.fsG(lo.id,o.id);if(fs>bv){bv=fs;bf=o;}}});if(bf){lo.san+=25;G.fsM(lo.id,bf.id,12);G.l(`${bf.n}走到${lo.n}身边坐下。`);G.l(`${bf.n}拍拍ta："没事。我在呢。我们一起活下去。"`);G.l('老网友的陪伴是最好的药。','important');}}return'log';}}]},
+    nursing:{id:'nursing',ti:'重伤护理',tx:'有队友重伤。',sc:'💊',cd:()=>hasLowHP(25)&&G.rs.med>0&&G.day>=3,w:10,ch:[{tx:'💊使用医疗品',h:'+35HP',ex:()=>{const c=getLowHP(25);if(c&&G.use(0,0,1)){c.hp=Math.min(c.mhp,c.hp+35);G.l(`💊救治${c.n}。`,'important');sfx.good();}return'log';}}]},
+  };
+
+  // ========== 事件选择器 (高触发) ==========
+  function selEv(){
+    // 1. 周期性战斗
+    if(G.day%5===0&&G.ts==='上午'&&!G.sf['b'+G.day]){G.sf['b'+G.day]=true;const tp=G.day%10===0?'bm':'hr';return{ti:`第${G.day}天·危险`,tx:'不得不面对的威胁。',sc:G.day%10===0?'👹':'🧟',ch:[{tx:'⚔️迎战',ex:()=>{startBT(tp);return'bt';}}]};}
+    
+    // 2. 人性/心理事件 (高优先级)
+    const availableHuman = HUMANITY_EVENTS.filter(e => !G.eventFlags[e.id] && G.day >= 2 && G.day <= 28 && Math.random() < 0.50);
+    if (availableHuman.length > 0) {
+      const ev = availableHuman[rnd(0, availableHuman.length-1)];
+      G.eventFlags[ev.id] = true;
+      G.lastEv = ev.id;
+      return ev;
+    }
+
+    // 3. 角色专属事件
+    for (const key of ['xiaoxiao','xiaolan','zhangli','shengsheng','cunzhang']) {
+      const sp = SPECIAL_EVENTS[key];
+      if (sp && sp.trigger()) {
+        const ev = sp.event;
+        ev.id = key+'_special';
+        G.lastEv = ev.id;
+        return ev;
+      }
+    }
+
+    // 4. 紧急事件
+    if(G.rs.food<3&&G.ac()>=2&&G.lastEv!=='starving'){G.lastEv='starving'; return EV.starving;}
+    if(hasLowSan(28)&&G.day>=3&&G.lastEv!=='low_san'){G.lastEv='low_san'; return EV.low_san;}
+    if(hasLowHP(25)&&G.rs.med>0&&G.day>=3&&G.lastEv!=='nursing'){G.lastEv='nursing'; return EV.nursing;}
+
+    // 5. 随机事件 (高触发)
+    const available = RANDOM_EVENTS.filter(e => !G.eventFlags[e.id]);
+    if (available.length > 0 && Math.random() < 0.50) {
+      const ev = available[rnd(0, available.length-1)];
+      G.eventFlags[ev.id] = true;
+      G.lastEv = ev.id;
+      return ev;
+    }
+
+    // 6. 常规事件
+    const a=[]; Object.values(EV).forEach(e=>{if(e.cd()&&e.id!==G.lastEv){const w=e.w||5;for(let i=0;i<w;i++)a.push(e);}});
+    if(a.length===0||(G.restCount>=3&&Math.random()<0.3)){G.restCount=0;return{ti:'短暂休整',tx:'难得没意外。抓紧休息。',sc:'🏕️',ch:[{tx:'😴休息',h:'+10HP+10理智',ex:()=>{const house=G.getHouse();G.alive().forEach(c=>{c.hp=Math.min(c.mhp,c.hp+10+house.rest);c.san=Math.min(c.msan,c.san+10+house.rest);});G.l(`在【${house.n}】中休息恢复。`);return'log';}}]};}
+    G.restCount++;const ev=a[Math.floor(Math.random()*a.length)];G.lastEv=ev.id;return ev;
+  }
+
+  // ========== UI 控制 ==========
+  let ce=null;
+  function init(){G.reset();ce=null;document.getElementById('battle-container').style.display='none';document.getElementById('event-panel').style.display='none';document.getElementById('bottom-nav').style.display='none';document.getElementById('home-panel').style.display='flex';document.getElementById('log-card').style.display='none';updScene('opening');}
+  function startGame(){sfx.click();BGM.start();document.getElementById('home-panel').style.display='none';document.getElementById('event-panel').style.display='block';document.getElementById('bottom-nav').style.display='flex';G.l('📅 2050年7月7日，末日降临。五个剑三老网友在苏州茶馆汇合。','important');G.l('笑笑安徽开车来。小蓝广东高铁。生生上海。张黎安徽。村长武汉。','important');G.l('群里认识好几年了。现在必须一起活下去。','important');G.nl=0;updateBadge();adv();}
+  function adv(){if(G.pendingDiary&&checkAndShowDiary())return;const go=G.over();if(go.ov){showEnd(go);return;}const e=selEv();ce=e;dispEv(e);updTop();}
+  function dispEv(e){updScene(e.sc);document.getElementById('event-panel').style.display='block';document.getElementById('event-panel').classList.add('fade-in');document.getElementById('event-text').innerHTML=`<div class="event-scene-emoji">${e.sc||'📜'}</div><div class="event-title">${e.ti||'事件'}</div><div style="font-size:14px;line-height:1.9">${e.tx}</div>`;const cc=document.getElementById('choices-container');cc.innerHTML='';if(e.ch)e.ch.forEach(ch=>{if(!ch)return;const b=document.createElement('button');b.className='choice-btn';b.innerHTML=`${ch.tx}${ch.h?`<span class="choice-hint">${ch.h}</span>`:''}`;b.onclick=function(ev){ev.preventDefault();ev.stopPropagation();hdlCh(ch);};cc.appendChild(b);});}
+  function hdlCh(ch){sfx.click();document.querySelectorAll('.choice-btn').forEach(b=>{b.disabled=true;b.style.opacity='0.35';});const r=ch.ex();if(r==='bt')return;updateBadge();showLogCard(G.log.slice(-5));}
+  function updTop(){document.getElementById('day-num').textContent=G.day;document.getElementById('date-display').textContent=getDate(G.day);document.getElementById('time-slot').textContent=G.ts;document.getElementById('progress-fill').style.width=Math.min(100,(G.day/30)*100)+'%';const avgH=G.alive().length>0?Math.floor(G.alive().reduce((s,c)=>s+c.hunger,0)/G.alive().length):100;const hi=document.getElementById('hunger-indicator');if(avgH<30){hi.textContent='🍖饥饿!';hi.style.color='#cc4040';}else if(avgH<60){hi.textContent='🍖温饱';hi.style.color='#ccaa00';}else{hi.textContent='';}}
+  function updateBadge(){const b=document.getElementById('log-badge');if(G.nl>0){b.textContent=G.nl>9?'9+':G.nl;b.classList.add('show');}else{b.classList.remove('show');}}
+  function showEnd(go){document.getElementById('event-panel').style.display='block';document.getElementById('bottom-nav').style.display='none';BGM.stop();if(go.tp==='win'){document.getElementById('event-text').innerHTML=`<div style="text-align:center"><div style="font-size:36px">🎉</div><div style="font-size:16px;color:#e09040;margin:8px 0">走啊一起活下去·成功</div><p style="font-size:12px">30天结束。${G.ac()}名幸存者获救。</p></div>`;document.getElementById('choices-container').innerHTML='<button class="choice-btn" onclick="showCred()">📜结局</button><button class="choice-btn" onclick="restart()">🔄重新开始</button>';sfx.good();}else{document.getElementById('event-text').innerHTML=`<div style="text-align:center"><div style="font-size:36px">💀</div><div style="font-size:16px;color:#cc4040;margin:8px 0">全员阵亡</div><p style="font-size:12px">五个老网友的故事画上句号。</p><p style="font-size:15px;color:#e09040;margin:12px 0;">吃两颗忘尘丹，继续。</p></div>`;document.getElementById('choices-container').innerHTML='<button class="choice-btn" onclick="restart()">🔄重新开始</button>';sfx.bad();}}
+  function showCred(){const al=G.alive();let h=`<div style="text-align:center;font-size:14px;color:#e09040;margin-bottom:8px">📜结局</div><div style="color:#e09040;margin:4px 0">──幸存者──</div>`;al.forEach(c=>{let pe='';switch(c.id){case'xiaoxiao':pe='辞公务员开自驾公司。比亚迪喷"剑三亲友号"。';break;case'xiaolan':pe='回广东开奶茶店。最火"末日阳光"。';break;case'zhangli':pe='回安徽学会做饭了。';break;case'shengsheng':pe='转正合伙人。办公室放截图——"不退"。';break;case'cunzhang':pe='去昆山见太阳花。回武汉找琴琴。';break;}h+=`<div class="character-card"><div class="char-avatar">${c.e}</div><div class="char-info"><div class="char-name">${c.n}</div><div style="font-size:9px;color:#a08060">${pe}</div></div></div>`;});h+=`<button class="choice-btn" onclick="restart()" style="margin-top:8px">🔄新的轮回</button>`;document.getElementById('event-text').innerHTML=h;document.getElementById('choices-container').innerHTML='';}
+  function restart(){sfx.click();G.reset();ce=null;BS=null;document.getElementById('home-panel').style.display='flex';document.getElementById('event-panel').style.display='none';document.getElementById('bottom-nav').style.display='none';document.getElementById('battle-container').style.display='none';document.getElementById('log-card').style.display='none';updTop();updScene('opening');}
+
+  // ========== 模态窗口 ==========
+  function openM(t,html){document.getElementById('modal-container').innerHTML=`<div class="modal-overlay" onclick="closeM(event)"><div class="modal-panel" onclick="event.stopPropagation()"><button class="close-btn" onclick="closeM()">✕</button><div class="modal-title">${t}</div><div>${html}</div></div></div>`;sfx.click();}
+  function closeM(event){if(event&&event.target!==document.querySelector('.modal-overlay'))return;document.getElementById('modal-container').innerHTML='';}
+  function openTeam(){const cs=G.alive();let h='';cs.forEach(c=>{h+=`<div class="character-card"><div class="char-avatar">${c.e}</div><div class="char-info"><div class="char-name">${c.n}</div><div class="char-stats"><div class="stat">❤️<div class="stat-bar"><div class="stat-fill hp-fill" style="width:${(c.hp/c.mhp)*100}%"></div></div>${c.hp}/${c.mhp}</div><div class="stat">🧠<div class="stat-bar"><div class="stat-fill sanity-fill" style="width:${(c.san/c.msan)*100}%"></div></div>${c.san}/${c.msan}</div><div class="stat">🍖<div class="stat-bar"><div class="stat-fill hunger-fill" style="width:${(c.hunger/c.mhunger)*100}%"></div></div>${c.hunger}/${c.mhunger}</div></div></div></div>`;});const ds=Object.values(G.ch).filter(c=>!c.alive);if(ds.length>0){h+='<div style="color:#666;text-align:center;margin-top:6px">──已牺牲──</div>';ds.forEach(c=>{h+=`<div class="character-card" style="opacity:0.4"><div class="char-avatar">💀</div><div class="char-info"><div class="char-name" style="color:#666">${c.n}</div></div></div>`;});}openM('👥团队',h);}
+  function openBag(){const house=G.getHouse();let h=`<div style="padding:3px"><div style="display:flex;justify-content:space-between;padding:5px;border-bottom:1px solid #3d2818;font-size:12px;"><span>🍖食物</span><span style="color:#e09040">${G.rs.food}</span></div><div style="display:flex;justify-content:space-between;padding:5px;border-bottom:1px solid #3d2818;font-size:12px;"><span>🔧材料</span><span style="color:#a08060">${G.rs.mat}</span></div><div style="display:flex;justify-content:space-between;padding:5px;border-bottom:1px solid #3d2818;font-size:12px;"><span>💊医疗</span><span style="color:#cc4040">${G.rs.med}</span></div><div style="margin-top:5px;font-size:9px;color:#888;">🏠安全屋:${house.n}(防御+${house.def}休息+${house.rest})</div><hr style="border-color:#3d2818;margin:8px 0"><div style="font-size:12px;color:#e09040;text-align:center;">使用物资</div><button class="supply-btn" onclick="useSupply('food')">🍖 全员进食 (消耗1食物，+15饥饿恢复，+5HP)</button><button class="supply-btn" onclick="useSupply('med')">💊 全员医疗 (消耗1医疗，+20HP)</button></div>`;openM('🎒物资',h);}
+  function useSupply(type){if(type==='food'){if(G.rs.food<1){alert('食物不足！');return;}if(G.ac()===0){alert('没有存活队友');return;}G.use(1,0,0);G.alive().forEach(c=>{c.hunger=Math.min(c.mhunger,c.hunger+15);c.hp=Math.min(c.mhp,c.hp+5);});G.l('🥣 全员进食，恢复体力。','important');sfx.good();}else if(type==='med'){if(G.rs.med<1){alert('医疗品不足！');return;}if(G.ac()===0){alert('没有存活队友');return;}G.use(0,0,1);G.alive().forEach(c=>{c.hp=Math.min(c.mhp,c.hp+20);});G.l('💉 使用医疗包，全员恢复HP。','important');sfx.good();}closeM();updateBadge();updTop();openBag();}
+  function openFS(){const cs=G.alive();let h='';for(let i=0;i<cs.length;i++){for(let j=i+1;j<cs.length;j++){const v=G.fsG(cs[i].id,cs[j].id);h+=`<div class="friendship-row"><span style="font-size:11px">${cs[i].e}</span><span style="font-size:9px;flex:1;text-align:center">${cs[i].n}&${cs[j].n}<br><span style="font-size:7px;color:#888">${G.fsL(cs[i].id,cs[j].id)}</span></span><span style="font-size:11px">${cs[j].e}</span></div><div class="friendship-bar"><div class="friendship-fill" style="width:${v}%"></div></div><div style="text-align:center;font-size:7px;color:#888;margin-bottom:3px">${v}/100</div>`;}}openM('💕羁绊',h);}
+  function openLog(){G.nl=0;updateBadge();const rl=G.log.slice(-50).reverse();let h='';if(rl.length===0)h='<div style="text-align:center;color:#666;padding:10px;font-size:12px;">暂无记录。</div>';else h=rl.map(l=>`<div class="log-entry${l.c==='important'?' log-highlight':''}"><span class="log-time">[第${l.d}天·${l.ts}]</span><span class="${l.c==='important'?'log-important':l.c==='danger'?'log-danger':l.c==='friendship'?'log-friendship':''}">${l.m}</span></div>`).join('');openM('📜生存日志',h);}
+  function openSave(){openM('💾存档',`<div style="text-align:center;margin-bottom:5px;color:#907050;font-size:10px">第${G.day}天·${G.ts}|存活${G.ac()}人</div>${[1,2,3].map(i=>`<button class="choice-btn" onclick="saveG(${i})">💾存档${i}</button>`).join('')}<div style="margin-top:5px"></div>${[1,2,3].map(i=>`<button class="choice-btn" onclick="loadG(${i})" style="border-color:#4488ff">📂读档${i}</button>`).join('')}<button class="choice-btn" onclick="autoSave()" style="border-color:#e09040;margin-top:4px">⚡快速存档</button>`);}
+  function saveG(s){const d={day:G.day,ts:G.ts,tsi:G.tsi,ch:G.ch,rs:G.rs,fs:G.fs,sf:G.sf,log:G.log,bs:G.bs,ac:G.ac(),nl:G.nl,lastEv:G.lastEv,totalDeaths:G.totalDeaths,sacrifices:G.sacrifices,restCount:G.restCount,eventFlags:G.eventFlags};try{localStorage.setItem(`suv_final_save_${s}`,JSON.stringify(d));sfx.good();closeM();}catch(e){alert('存档失败！');}}
+  function autoSave(){saveG(1);}
+  function loadG(s){try{const d=localStorage.getItem(`suv_final_save_${s}`);if(!d){alert('空槽！');return;}const p=JSON.parse(d);if(!confirm(`读取存档？第${p.day}天存活${p.ac}人`))return;loadData(p);closeM();}catch(e){alert('读档失败！');}}
+  function loadData(s){G.day=s.day;G.ts=s.ts;G.tsi=s.tsi;G.ch=s.ch;G.rs=s.rs;G.fs=s.fs;G.sf=s.sf;G.log=s.log;G.bs=s.bs;G.nl=s.nl;G.lastEv=s.lastEv;G.totalDeaths=s.totalDeaths||0;G.sacrifices=s.sacrifices||{};G.restCount=s.restCount||0;G.eventFlags=s.eventFlags||{};sfx.good();document.getElementById('home-panel').style.display='none';document.getElementById('event-panel').style.display='block';document.getElementById('bottom-nav').style.display='flex';updTop();adv();}
+  window.addEventListener('beforeunload',()=>{autoSave();});
+  if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',()=>{init();});}else{init();}
+</script>
+</body>
+</html>
